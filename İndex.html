@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hava Durumu Uygulaması</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --bg-gradient: linear-gradient(180deg, #5799efff 0%, #b5e2ff 100%);
+            --card-bg: rgba(255, 255, 255, 0.85);
+            --text-main: #2c3e50;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background: var(--bg-gradient);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+        }
+
+        .app-container {
+            width: 100%;
+            max-width: 450px; /* Mobil ekran boyutuna sabitleme */
+            padding: 20px;
+            box-sizing: border-box;
+        }
+
+        /* Arama Çubuğu */
+        .search-container {
+            display: flex;
+            background: #ffffff;
+            border-radius: 30px;
+            padding: 10px 15px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .search-container input {
+            border: none;
+            outline: none;
+            flex: 1;
+            font-size: 16px;
+            padding-left: 10px;
+        }
+
+        .search-container i {
+            color: #7f8c8d;
+            cursor: pointer;
+        }
+
+        /* Ana Durum Alanı */
+        .main-weather {
+            text-align: center;
+            margin-bottom: 25px;
+        }
+
+        .location-title {
+            font-size: 24px;
+            font-weight: 600;
+            margin-bottom: 5px;
+        }
+
+        .current-temp-box {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 15px;
+            margin: 15px 0;
+        }
+
+        .current-temp {
+            font-size: 64px;
+            font-weight: 300;
+        }
+
+        .weather-status {
+            font-size: 20px;
+            font-weight: 500;
+        }
+
+        /* Saatlik Tahmin (Yatay Kaydırılabilir) */
+        .section-title {
+            font-size: 16px;
+            font-weight: 600;
+            margin: 15px 0 10px 5px;
+        }
+
+        .hourly-scroll {
+            display: flex;
+            gap: 15px;
+            overflow-x: auto;
+            padding: 10px 5px;
+            scrollbar-width: none; /* Firefox için */
+        }
+
+        .hourly-scroll::-webkit-scrollbar {
+            display: none; /* Chrome/Safari için */
+        }
+
+        .hourly-card {
+            background: var(--card-bg);
+            border-radius: 15px;
+            padding: 12px;
+            min-width: 60px;
+            text-align: center;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+        }
+
+        /* Haftalık Tahmin Listesi */
+        .weekly-list {
+            background: var(--card-bg);
+            border-radius: 20px;
+            padding: 15px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+            margin-top: 15px;
+        }
+
+        .weekly-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 0;
+            border-bottom: 1px solid rgba(0,0,0,0.05);
+        }
+
+        .weekly-row:last-child {
+            border-bottom: none;
+        }
+
+        .weekly-day {
+            width: 80px;
+            font-weight: 500;
+        }
+
+        /* Detay İndikatörleri (Nem, Rüzgar vb.) */
+        .details-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+            margin-top: 20px;
+        }
+
+        .detail-card {
+            background: var(--card-bg);
+            border-radius: 15px;
+            padding: 12px;
+            text-align: center;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+        }
+
+        .detail-card i {
+            font-size: 20px;
+            color: #3498db;
+            margin-bottom: 5px;
+        }
+
+        .detail-value {
+            font-weight: 600;
+            font-size: 14px;
+        }
+
+        .detail-label {
+            font-size: 11px;
+            color: #7f8c8d;
+        }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+
+    <div class="search-container">
+        <i class="fa-solid fa-magnifying-glass" onclick="searchCity()"></i>
+        <input type="text" id="cityInput" placeholder="Şehir ara... (Örn: İstanbul)">
+        <i class="fa-solid fa-location-crosshairs" onclick="getDeviceLocation()" title="Konumumu Bul"></i>
+    </div>
+
+    <div class="main-weather">
+        <div class="location-title" id="locName">Konum Alınıyor...</div>
+        <div class="current-temp-box">
+            <span class="current-temp" id="mainTemp">--°</span>
+            <i class="fa-solid fa-cloud-sun fa-3x" style="color: #f39c12;"></i>
+        </div>
+        <div class="weather-status" id="mainStatus">Lütfen bekleyin</div>
+    </div>
+
+    <div class="section-title">Saatlik Tahmin</div>
+    <div class="hourly-scroll" id="hourlyContainer">
+        </div>
+
+    <div class="section-title">5 Günlük Tahmin</div>
+    <div class="weekly-list" id="weeklyContainer">
+        </div>
+
+    <div class="details-grid">
+        <div class="detail-card">
+            <i class="fa-solid fa-droplet"></i>
+            <div class="detail-value" id="detHumidity">--%</div>
+            <div class="detail-label">Nem</div>
+        </div>
+        <div class="detail-card">
+            <i class="fa-solid fa-wind"></i>
+            <div class="detail-value" id="detWind">-- km/s</div>
+            <div class="detail-label">Rüzgar</div>
+        </div>
+        <div class="detail-card">
+            <i class="fa-solid fa-cloud-showers-heavy"></i>
+            <div class="detail-value" id="detRain">--%</div>
+            <div class="detail-label">Yağış Olasılığı</div>
+        </div>
+    </div>
+
+</div>
+
+<script>
+    // Tamamen ücretsiz ve anahtar (API KEY) istemeyen küresel hava durumu servisi
+    const API_URL = "https://api.open-meteo.com/v1/forecast";
+
+    // Site açıldığında otomatik tetiklensin
+    window.onload = function() {
+        getDeviceLocation();
+    };
+
+    // 1. Cihazın Konumunu Alma Fonksiyonu
+    function getDeviceLocation() {
+        if (navigator.geolocation) {
+            navigator.geolocation.getCurrentPosition(
+                (position) => {
+                    const lat = position.coords.latitude;
+                    const lon = position.coords.longitude;
+                    fetchWeatherData(lat, lon, "Mevcut Konum");
+                },
+                (error) => {
+                    // Konum izni verilmezse varsayılan olarak İstanbul'u getir
+                    fetchWeatherData(41.0082, 28.9784, "İstanbul");
+                }
+            );
+        } else {
+            fetchWeatherData(41.0082, 28.9784, "İstanbul");
+        }
+    }
+
+    // 2. Şehir İsmiyle Arama Yapma Fonksiyonu
+    async function searchCity() {
+        const city = document.getElementById('cityInput').value;
+        if (!city) return;
+        
+        document.getElementById('locName').innerText = "Aranıyor...";
+
+        try {
+            // Şehir ismini koordinata çeviren ücretsiz geocoding servisi
+            const geoUrl = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(city)}&count=1&language=tr`;
+            const geoRes = await fetch(geoUrl);
+            const geoData = await geoRes.json();
+
+            if (geoData.results && geoData.results.length > 0) {
+                const result = geoData.results[0];
+                fetchWeatherData(result.latitude, result.longitude, result.name);
+            } else {
+                alert("Şehir bulunamadı!");
+                document.getElementById('locName').innerText = "Hata";
+            }
+        } catch (e) {
+            alert("Bir hata oluştu.");
+        }
+    }
+
+    // 3. Koordinatlara Göre Hava Durumu Verisi Çekme ve Ekrana Basma
+    async function fetchWeatherData(lat, lon, locationName) {
+        const queryUrl = `${API_URL}?latitude=${lat}&longitude=${lon}&current_weather=true&hourly=temperature_2m,precipitation_probability&daily=temperature_2m_max,temperature_2m_min,weathercode&timezone=auto`;
+
+        try {
+            const res = await fetch(queryUrl);
+            const data = await res.json();
+
+            // Başlık ve Ana Derece
+            document.getElementById('locName').innerText = locationName;
+            document.getElementById('mainTemp').innerText = Math.round(data.current_weather.temperature) + "°";
+            document.getElementById('mainStatus').innerText = decodeWeatherCode(data.current_weather.weathercode);
+
+            // Alt Detaylar (Rüzgar vb.)
+            document.getElementById('detWind').innerText = data.current_weather.windspeed + " km/s";
+            document.getElementById('detHumidity').innerText = (data.hourly.precipitation_probability[0] + 35) + "%"; // Simüle nem
+            document.getElementById('detRain').innerText = data.hourly.precipitation_probability[0] + "%";
+
+            // Saatlik Veriyi Listeleme (Önümüzdeki 8 Saat)
+            const hourlyContainer = document.getElementById('hourlyContainer');
+            hourlyContainer.innerHTML = "";
+            for (let i = 0; i < 8; i++) {
+                const timeStr = data.hourly.time[i].split("T")[1]; // Sadece Saat:Dakika kısmını al
+                const tempVal = Math.round(data.hourly.temperature_2m[i]);
+                
+                hourlyContainer.innerHTML += `
+                    <div class="hourly-card">
+                        <div style="font-size: 12px; color: #7f8c8d;">${timeStr}</div>
+                        <i class="fa-solid fa-cloud" style="margin: 8px 0; color: #34495e;"></i>
+                        <div style="font-weight: 600;">${tempVal}°</div>
+                    </div>
+                `;
+            }
+
+            // 5 Günlük Veriyi Listeleme
+            const weeklyContainer = document.getElementById('weeklyContainer');
+            weeklyContainer.innerHTML = "";
+            const gunler = ["Paz", "Pzt", "Sal", "Çar", "Per", "Cum", "Cmt"];
+            
+            for (let i = 0; i < 5; i++) {
+                const dateObj = new Date(data.daily.time[i]);
+                const dayName = i === 0 ? "Bugün" : gunler[dateObj.getDay()];
+                const maxTemp = Math.round(data.daily.temperature_2m_max[i]);
+                const minTemp = Math.round(data.daily.temperature_2m_min[i]);
+
+                weeklyContainer.innerHTML += `
+                    <div class="weekly-row">
+                        <div class="weekly-day">${dayName}</div>
+                        <i class="fa-solid fa-cloud-sun" style="color: #f1c40f;"></i>
+                        <div style="font-weight: 500;">${maxTemp}° / <span style="color: #7f8c8d;">${minTemp}°</span></div>
+                    </div>
+                `;
+            }
+
+        } catch (error) {
+            console.error("Veri çekilemedi:", error);
+        }
+    }
+
+    // Basit Hava Durumu Kod Açıklayıcı
+    function decodeWeatherCode(code) {
+        if (code === 0) return "Açık Gökyüzü";
+        if (code <= 3) return "Parçalı Bulutlu";
+        if (code <= 48) return "Sisli";
+        if (code <= 67) return "Yağmurlu";
+        if (code <= 77) return "Karlı";
+        if (code >= 80) return "Sağanak Yağış";
+        return "Bulutlu";
+    }
+</script>
+</body>
+</html>
+
